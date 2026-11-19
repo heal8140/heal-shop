@@ -5,7 +5,7 @@ const HEAL_CATEGORIES = [
     "name": "癌などの闘病中の方",
     "short": "日々を、ご自身のペースで。",
     "description": "治療中や療養中の暮らしを大切にしたい方へ。日々を心地よく過ごすためのアイテムをご紹介します。",
-    "image": "images/category-care.svg",
+    "image": "images/category-care-card.jpg",
     "tone": "care",
     "tagline": "GENTLE EVERYDAY CARE"
   },
@@ -14,7 +14,7 @@ const HEAL_CATEGORIES = [
     "name": "健康維持・体調管理",
     "short": "毎日を、自分らしく。",
     "description": "毎日の健康習慣や、日々のコンディションを意識した商品を集めました。",
-    "image": "images/product4.jpg",
+    "image": "images/category-health-card.jpg",
     "tone": "sage",
     "tagline": "DAILY WELLNESS"
   },
@@ -23,7 +23,7 @@ const HEAL_CATEGORIES = [
     "name": "美容・エイジングケア",
     "short": "美しさを、暮らしの中に。",
     "description": "年齢にとらわれず、美容を意識する毎日に取り入れたいアイテムをご紹介します。",
-    "image": "images/product7.jpg",
+    "image": "images/category-beauty-card.jpg",
     "tone": "rose",
     "tagline": "BEAUTY CARE"
   },
@@ -32,7 +32,7 @@ const HEAL_CATEGORIES = [
     "name": "生活環境・健康グッズ",
     "short": "日常を、より心地よく。",
     "description": "身の回りの環境や暮らしの快適さに目を向けたアイテムをご紹介します。",
-    "image": "images/product9.jpg",
+    "image": "images/category-environment-card.jpg",
     "tone": "stone",
     "tagline": "LIVING & GOODS"
   },
@@ -41,7 +41,7 @@ const HEAL_CATEGORIES = [
     "name": "疲労・リフレッシュ",
     "short": "忙しい毎日の、気分転換に。",
     "description": "日々の栄養補給や生活習慣を見直したい方に向けた商品をご紹介します。",
-    "image": "images/product5.jpg",
+    "image": "images/category-refresh-card.jpg",
     "tone": "amber",
     "tagline": "REFRESH & BALANCE"
   },
@@ -50,7 +50,7 @@ const HEAL_CATEGORIES = [
     "name": "睡眠・リラックス",
     "short": "休息の時間を、心地よく。",
     "description": "くつろぐ時間や、心地よい生活空間に関心のある方に向けたアイテムを集めました。",
-    "image": "images/product9-1.jpg",
+    "image": "images/category-sleep-card.jpg",
     "tone": "lavender",
     "tagline": "REST & RELAX"
   },
@@ -59,7 +59,7 @@ const HEAL_CATEGORIES = [
     "name": "水・飲料",
     "short": "毎日の一杯に、こだわりを。",
     "description": "飲用ウォーターや、水を楽しむためのアイテムをご紹介します。",
-    "image": "images/product2.jpeg",
+    "image": "images/category-water-card.jpg",
     "tone": "blue",
     "tagline": "WATER & DRINK"
   },
@@ -68,7 +68,7 @@ const HEAL_CATEGORIES = [
     "name": "腸内環境・栄養補給",
     "short": "食生活に、ちょっとした工夫を。",
     "description": "乳酸菌・食物繊維・ビタミンなど、日々の栄養補給を考える方へ。",
-    "image": "images/product4.jpg",
+    "image": "images/category-nutrition-card.jpg",
     "tone": "olive",
     "tagline": "NUTRITION"
   }
