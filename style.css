@@ -778,7 +778,7 @@ footer p {
   background: #9a8155;
 }
 
-.stripe-note {
+.payment-note {
   margin-top: 10px;
 
   text-align: center;
@@ -2338,3 +2338,25 @@ button:focus-visible {
     animation: none !important
   }
 }
+/* 商品詳細：商品タイプ・支払い方法・LINE注文 */
+.product-stock-note { margin: 10px 0 14px; color: #94733f; font-size: 11px; }
+.detail-order-options { margin-top: 26px; display: grid; gap: 22px; }
+.detail-order-group { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.detail-order-legend { padding: 0; margin: 0 0 10px; color: #68625b; font-size: 12px; }
+.order-choice { display: flex; align-items: center; gap: 12px; border: 1px solid #ddd7cd; background: #fff; padding: 12px 14px; cursor: pointer; }
+.order-choice:has(input:checked) { border-color: #9a8155; background: #faf7ef; }
+.order-choice:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+.order-choice input { accent-color: #9a8155; flex: 0 0 auto; margin: 0; width: 16px; height: 16px; }
+.order-choice-content { display: grid; gap: 2px; min-width: 0; }
+.order-choice-title { font-size: 13px; color: #302b26; font-weight: 500; }
+.order-choice-description { font-size: 11px; color: #81725c; }
+.detail-order-options .detail-color-selector { margin-top: 0; }
+.detail-order-preview:not([hidden]) { margin-top: 24px; padding: 16px; background: #f3efe7; display: grid; gap: 10px; }
+.detail-order-heading { margin: 0; font-size: 12px; color: #5b5143; }
+.detail-order-message { width: 100%; min-height: 120px; padding: 10px; resize: vertical; border: 1px solid #ddd7cd; background: #fff; font: inherit; font-size: 12px; color: #302b26; }
+.detail-order-copy { cursor: pointer; padding: 10px; border: 1px solid #9a8155; background: #fff; color: #6c5739; font: inherit; font-size: 12px; }
+.detail-order-feedback { margin: 0; color: #6c5739; font-size: 11px; }
+.detail-order-preview[hidden], .detail-version-image-status[hidden], .detail-image img[hidden] { display: none !important; }
+.detail-version-image-status { margin: 14px 0 0; font-size: 11px; color: #817c75; }
+.detail-order-preview + .buy-button, .detail-order-options + .buy-button { margin-top: 18px; }
+.buy-button[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }

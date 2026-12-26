@@ -1,4 +1,10 @@
 /* 商品の編集は products.json のみでOK。GitHub Pages対応・サーバー不要。 */
+// 銀行振込は公式LINEへ、カード払いは商品ごとのAirペイ決済リンクへ。
+const ORDER_CONFIG = {
+ lineUrl: 'https://lin.ee/xdJKILW',
+};
+const validHttpsUrl = url => typeof url==='string' && /^https:\/\//i.test(url);
+const availableVersions = product => Array.isArray(product.versionOptions) ? product.versionOptions.filter(v=>v && v.available!==false && Number.isFinite(v.price)) : [];
 const yen = value => '¥' + Number(value).toLocaleString('ja-JP');
 const element = (tag, className, text) => { const el=document.createElement(tag); if(className) el.className=className; if(text!==undefined) el.textContent=text; return el; };
 
@@ -17,8 +23,13 @@ function renderListing(products, selector='#product-grid'){
   const imgWrap=element('div','product-image'), img=element('img'); img.src=p.image; img.alt=p.name; img.loading='lazy'; imgWrap.append(img);
   const info=element('div','product-info');
   info.append(element('p','product-category',p.category||'HEAL SELECT'),element('h3','',p.name),element('p','product-short',p.shortDescription||''));
-  const bottom=element('div','product-bottom'), price=element('p','price',p.listPrice==null && p.price==null ? '価格お問い合わせ' : yen(p.listPrice??p.price));
-  if(p.listPrice!=null || p.price!=null) price.append(element('span','', 'tax in')); bottom.append(price,element('span','view-detail','VIEW')); info.append(bottom); a.append(imgWrap,info); grid.append(a);
+  const versions=availableVersions(p);
+  const hasOptions=Array.isArray(p.versionOptions)&&p.versionOptions.length>0;
+  const listPrice=versions.length?Math.min(...versions.map(v=>v.price)):(hasOptions?null:(p.listPrice??p.price));
+  const differentPrices=versions.some(v=>v.price!==listPrice);
+  if(versions.some(v=>v.limitedStock)) info.append(element('p','product-stock-note','従来版・在庫限りの特別価格あり'));
+  const bottom=element('div','product-bottom'), price=element('p','price',listPrice==null?(hasOptions?'販売終了':'価格お問い合わせ'):yen(listPrice)+(differentPrices?'〜':''));
+  if(listPrice!=null) price.append(element('span','','tax in')); bottom.append(price,element('span','view-detail','VIEW')); info.append(bottom); a.append(imgWrap,info); grid.append(a);
  }
 }
 function renderDetail(products){
@@ -96,34 +107,118 @@ function renderDetail(products){
   }
   pdfArea.hidden=pdfArea.childElementCount===0;
  }
- const buy=document.querySelector('#detail-product-buy'), note=document.querySelector('#detail-product-stripe-note');
- // 商品ごとに設定された販売単位（箱／ばら売り等）だけ表示します。
- // saleOptions のない既存商品は、従来の価格・決済リンクの動作を維持します。
- function applyPriceAndBuy(price, stripeUrl){
-  const priceEl=document.querySelector('#detail-product-price');
-  if(price==null) priceEl.textContent='価格お問い合わせ';
-  else priceEl.replaceChildren(document.createTextNode(yen(price)+' '),element('span','','税込'));
-  if(price!=null && typeof stripeUrl==='string' && /^https:\/\//i.test(stripeUrl)){
-   buy.href=stripeUrl; buy.removeAttribute('aria-disabled');
-   note.textContent='安全なStripe決済ページへ移動します。';
-  } else {
-   buy.href='#'; buy.setAttribute('aria-disabled','true');
-   note.textContent='決済リンクは準備中です。';
+ const buy=document.querySelector('#detail-product-buy'), note=document.querySelector('#detail-product-payment-note');
+ // 商品タイプ・販売単位・支払い方法を選択し、価格と注文内容を同期する。
+ const versions=availableVersions(p);
+ let selectedVersion=versions[0]||null;
+ const hasVersions=Array.isArray(p.versionOptions) && p.versionOptions.length>0;
+ let saleSelect=null;
+ const saleOptions=Array.isArray(p.saleOptions)?p.saleOptions.filter(v=>v && typeof v.label==='string' && Number.isFinite(v.price)):[];
+ const optionGroup=element('div','detail-order-options');
+ buy.before(optionGroup);
+ const makeGroup=heading=>{
+  const group=element('fieldset','detail-order-group');
+  group.append(element('legend','detail-order-legend',heading));
+  optionGroup.append(group);
+  return group;
+ };
+ const makeRadio=(group,name,value,label,description,checked)=>{
+  const card=element('label','order-choice');
+  const input=element('input');input.type='radio';input.name=name;input.value=value;input.checked=checked;
+  const content=element('span','order-choice-content');
+  const title=element('span','order-choice-title',label);
+  const sub=element('span','order-choice-description',description||'');
+  content.append(title,sub);card.append(input,content);group.append(card);
+  return {input,title,sub};
+ };
+ const versionCards=[];
+ if(hasVersions){
+  const versionGroup=makeGroup('商品タイプを選択');
+  for(const v of p.versionOptions){
+   if(!v||!Number.isFinite(v.price))continue;
+   const current=makeRadio(versionGroup,'order-version',v.id,v.label,v.limitedStock?'在庫限り・なくなり次第終了':'',v===selectedVersion);
+   current.input.disabled=v.available===false;
+   if(current.input.disabled)current.sub.textContent='販売終了';
+   current.input.addEventListener('change',()=>{if(current.input.checked){selectedVersion=v;updateOrder();}});
+   versionCards.push({v,...current});
   }
  }
- buy.addEventListener('click',e=>{if(buy.getAttribute('aria-disabled')==='true')e.preventDefault();});
- const saleOptions=Array.isArray(p.saleOptions)?p.saleOptions.filter(v=>v && typeof v.label==='string' && Number.isFinite(v.price)):[];
  if(saleOptions.length){
   const wrap=element('div','detail-color-selector');wrap.id='detail-product-sale-options';
   const label=element('label','detail-color-label','販売単位を選択');label.htmlFor='detail-sale-choice';
-  const select=element('select','detail-color-choice');select.id='detail-sale-choice';select.name='sale-option';
-  saleOptions.forEach((v,i)=>{const option=element('option','',v.label);option.value=String(i);select.append(option);});
-  wrap.append(label,select);buy.before(wrap);
-  const onChoice=()=>{const v=saleOptions[Number(select.value)];applyPriceAndBuy(v.price,v.stripeUrl||'');};
-  select.addEventListener('change',onChoice);onChoice();
- } else {
-  applyPriceAndBuy(p.price,p.stripeUrl);
+  saleSelect=element('select','detail-color-choice');saleSelect.id='detail-sale-choice';saleSelect.name='sale-option';
+  saleOptions.forEach((v,i)=>{const option=element('option','',v.label);option.value=String(i);saleSelect.append(option);});
+  wrap.append(label,saleSelect);optionGroup.append(wrap);saleSelect.addEventListener('change',updateOrder);
  }
+ const paymentGroup=makeGroup('お支払い方法を選択');
+ const bank=makeRadio(paymentGroup,'order-payment','bank','銀行振込','',true);
+ const card=makeRadio(paymentGroup,'order-payment','card','クレジットカード（Airペイ）','',false);
+ bank.input.addEventListener('change',updateOrder);card.input.addEventListener('change',updateOrder);
+ const orderPreview=element('div','detail-order-preview');
+ const orderHeading=element('p','detail-order-heading','LINEに送るご注文内容');
+ const orderText=element('textarea','detail-order-message');orderText.readOnly=true;orderText.rows=5;orderText.setAttribute('aria-label','LINEに送るご注文内容');
+ const copy=element('button','detail-order-copy','注文内容をコピー');copy.type='button';
+ const feedback=element('p','detail-order-feedback');feedback.setAttribute('aria-live','polite');
+ copy.addEventListener('click',async()=>{
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(orderText.value);else{orderText.focus();orderText.select();if(!document.execCommand('copy'))throw new Error();}feedback.textContent='コピーしました。LINEのトークに貼り付けて送信してください。';}
+  catch{orderText.focus();orderText.select();feedback.textContent='注文内容を選択しました。コピーしてLINEに貼り付けてください。';}
+ });
+ orderPreview.append(orderHeading,orderText,copy,feedback);buy.before(orderPreview);
+ const imageStatus=element('p','detail-version-image-status','商品画像は共通表示です。');imageStatus.hidden=true;
+ if(hasVersions)optionGroup.before(imageStatus);
+ const selectionFields=['#detail-color-choice','#detail-size-choice'].map(sel=>document.querySelector(sel)).filter(Boolean);
+ for(const field of selectionFields)field.addEventListener('change',updateOrder);
+ function updateOrder(){
+  const sale=saleSelect?saleOptions[Number(saleSelect.value)]:null;
+  const chosen=selectedVersion||sale||p;
+  const base=hasVersions&&!selectedVersion?null:chosen.price;
+  const bankPrice=Number.isFinite(base)?base:null;
+  const isCard=card.input.checked;
+  const selectedPrice=bankPrice;
+  const priceEl=document.querySelector('#detail-product-price');
+  if(selectedPrice==null)priceEl.textContent=hasVersions&&!selectedVersion?'販売終了':'価格お問い合わせ';
+  else priceEl.replaceChildren(document.createTextNode(yen(selectedPrice)+' '),element('span','','税込'));
+  bank.sub.textContent=bankPrice==null?'価格お問い合わせ':yen(bankPrice)+'（税込）';
+  card.sub.textContent=bankPrice==null?'価格お問い合わせ':yen(bankPrice)+'（税込）';
+  for(const entry of versionCards){
+   const v=entry.v;
+   if(v.available===false){entry.sub.textContent='販売終了';continue;}
+   entry.sub.textContent=yen(v.price)+'（税込）'+(v.limitedStock?'・在庫限り':'');
+  }
+  if(hasVersions){
+   // タイプごとの画像が設定された場合だけ切り替える。未設定の間は既存画像を共通表示する。
+   if(selectedVersion&&selectedVersion.image){img.src=selectedVersion.image;img.alt=p.name+' '+selectedVersion.label;imageStatus.hidden=true;}
+   else{img.src=p.detailImage||p.image;img.alt=p.name;imageStatus.hidden=false;}
+  }
+  const lines=['【heal ONLINE SHOP 注文希望】','商品：'+p.name];
+  if(selectedVersion)lines.push('商品タイプ：'+selectedVersion.label);
+  if(sale)lines.push('販売単位：'+saleSelect.selectedOptions[0].textContent);
+  for(const field of selectionFields)if(field.value)lines.push((field.id==='detail-color-choice'?'カラー：':'長さ：')+field.value);
+  lines.push('支払い方法：'+(isCard?'クレジットカード':'銀行振込'),'商品金額：'+(selectedPrice==null?'要確認':yen(selectedPrice)+'（税込）'),'希望数量：','お名前：');
+  orderText.value=lines.join('\n');feedback.textContent='';
+  const missingSelection=selectionFields.some(field=>!field.value);
+  const canOrder=(!hasVersions||!!selectedVersion) && !missingSelection;
+  const viaLine=!isCard||selectedPrice==null;
+  orderPreview.hidden=!viaLine||!canOrder;
+  const airpay=chosen.airpayUrl||'';
+  buy.textContent=selectedPrice==null?'公式LINEで価格を問い合わせる':viaLine?'公式LINEで注文する':'Airペイで購入する';
+  buy.href='#';buy.setAttribute('aria-disabled','true');
+  if(!canOrder){note.textContent=missingSelection?'カラー・長さなど必要な項目をお選びください。':'現在販売しておりません。';return;}
+  if(viaLine){
+   if(validHttpsUrl(ORDER_CONFIG.lineUrl)){buy.href=ORDER_CONFIG.lineUrl;buy.removeAttribute('aria-disabled');note.textContent='未登録の方は友だち追加後、コピーした注文内容をトークに貼り付けて送信してください。';}
+   else note.textContent='公式LINEの注文リンクは準備中です。';
+  }else if(validHttpsUrl(airpay)){
+   buy.href=airpay;buy.removeAttribute('aria-disabled');note.textContent='Airペイの決済ページへ移動します。お支払いにはリクルートIDが必要です。';
+   if(selectionFields.length)note.textContent+=' 決済画面で選択したカラー・長さ等を確認してください。';
+  }else note.textContent='Airペイの決済リンクは準備中です。';
+ }
+ buy.addEventListener('click',e=>{
+  if(buy.getAttribute('aria-disabled')==='true'){e.preventDefault();return;}
+  if(buy.href===ORDER_CONFIG.lineUrl && navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(orderText.value).catch(()=>{});
+  }
+ });
+ updateOrder();
 }
 (async()=>{try{const products=await loadProducts();renderListing(products);
  const current=document.body.dataset.category;
